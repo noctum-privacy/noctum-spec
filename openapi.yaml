@@ -1,0 +1,1015 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Noctum Protocol API — privacy infrastructure on Base
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: pool
+    description: Anonymous transaction pool
+  - name: proofs
+    description: ZK identity proofs
+  - name: security
+    description: Wallet security monitoring
+  - name: agent
+    description: X Agent feed and interactions
+  - name: developer
+    description: Developer dashboard and API keys
+  - name: stats
+    description: Protocol statistics
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # === POOL ===
+  /pool/stats:
+    get:
+      operationId: getPoolStats
+      tags: [pool]
+      summary: Get protocol pool statistics
+      responses:
+        "200":
+          description: Pool statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolStats"
+
+  /pool/denominations:
+    get:
+      operationId: getPoolDenominations
+      tags: [pool]
+      summary: List available pool denominations
+      responses:
+        "200":
+          description: List of pool denominations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PoolDenomination"
+
+  /pool/deposit:
+    post:
+      operationId: createDeposit
+      tags: [pool]
+      summary: Deposit to anonymous pool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositInput"
+      responses:
+        "201":
+          description: Deposit created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+
+  /pool/withdraw:
+    post:
+      operationId: submitWithdrawal
+      tags: [pool]
+      summary: Submit withdrawal with ZK proof
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalInput"
+      responses:
+        "200":
+          description: Withdrawal submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+
+  /pool/transactions:
+    get:
+      operationId: getPoolTransactions
+      tags: [pool]
+      summary: Get recent pool transactions for a wallet
+      parameters:
+        - in: query
+          name: wallet
+          schema:
+            type: string
+          required: true
+          description: Wallet address
+      responses:
+        "200":
+          description: List of pool transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PoolTransaction"
+
+  # === ZK PROOFS ===
+  /proofs:
+    get:
+      operationId: listProofs
+      tags: [proofs]
+      summary: List ZK proofs for a wallet
+      parameters:
+        - in: query
+          name: wallet
+          schema:
+            type: string
+          required: true
+          description: Wallet address
+      responses:
+        "200":
+          description: List of proofs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ZkProof"
+    post:
+      operationId: generateProof
+      tags: [proofs]
+      summary: Generate a new ZK identity proof
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProofInput"
+      responses:
+        "201":
+          description: Proof generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZkProof"
+
+  /proofs/{proofId}:
+    get:
+      operationId: getProof
+      tags: [proofs]
+      summary: Get a specific ZK proof
+      parameters:
+        - in: path
+          name: proofId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: ZK proof details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZkProof"
+
+  /proofs/{proofId}/revoke:
+    post:
+      operationId: revokeProof
+      tags: [proofs]
+      summary: Revoke a ZK proof
+      parameters:
+        - in: path
+          name: proofId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Proof revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZkProof"
+
+  /proofs/verify/{proofId}:
+    get:
+      operationId: verifyProof
+      tags: [proofs]
+      summary: Verify a public ZK proof by ID
+      parameters:
+        - in: path
+          name: proofId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProofVerification"
+
+  # === SECURITY ===
+  /security/wallets:
+    get:
+      operationId: getWatchedWallets
+      tags: [security]
+      summary: List watched wallets for security monitoring
+      parameters:
+        - in: query
+          name: owner
+          schema:
+            type: string
+          required: true
+          description: Owner wallet address
+      responses:
+        "200":
+          description: Watched wallets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchedWallet"
+    post:
+      operationId: addWatchedWallet
+      tags: [security]
+      summary: Add a wallet to security monitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchedWalletInput"
+      responses:
+        "201":
+          description: Wallet added to watchlist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchedWallet"
+
+  /security/wallets/{walletId}:
+    delete:
+      operationId: removeWatchedWallet
+      tags: [security]
+      summary: Remove a wallet from monitoring
+      parameters:
+        - in: path
+          name: walletId
+          schema:
+            type: string
+          required: true
+      responses:
+        "204":
+          description: Wallet removed
+
+  /security/alerts:
+    get:
+      operationId: getSecurityAlerts
+      tags: [security]
+      summary: Get security alerts for monitored wallets
+      parameters:
+        - in: query
+          name: owner
+          schema:
+            type: string
+          required: true
+          description: Owner wallet address
+        - in: query
+          name: acknowledged
+          schema:
+            type: boolean
+          required: false
+      responses:
+        "200":
+          description: Security alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SecurityAlert"
+
+  /security/alerts/{alertId}/acknowledge:
+    post:
+      operationId: acknowledgeAlert
+      tags: [security]
+      summary: Acknowledge a security alert
+      parameters:
+        - in: path
+          name: alertId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Alert acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityAlert"
+
+  /security/scan/{address}:
+    get:
+      operationId: scanWallet
+      tags: [security]
+      summary: Quick security scan of a wallet address
+      parameters:
+        - in: path
+          name: address
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Security scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityScan"
+
+  /security/approvals/{address}:
+    get:
+      operationId: getWalletApprovals
+      tags: [security]
+      summary: Get active ERC-20 approvals for a wallet
+      parameters:
+        - in: path
+          name: address
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Active approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TokenApproval"
+
+  # === AGENT FEED ===
+  /agent/feed:
+    get:
+      operationId: getAgentFeed
+      tags: [agent]
+      summary: Get live X agent activity feed
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+          required: false
+      responses:
+        "200":
+          description: Agent interactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentInteraction"
+
+  /agent/stats:
+    get:
+      operationId: getAgentStats
+      tags: [agent]
+      summary: Get agent statistics
+      responses:
+        "200":
+          description: Agent stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStats"
+
+  # === DEVELOPER ===
+  /developer/keys:
+    get:
+      operationId: listApiKeys
+      tags: [developer]
+      summary: List API keys for a wallet
+      parameters:
+        - in: query
+          name: wallet
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: API keys
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiKey"
+    post:
+      operationId: createApiKey
+      tags: [developer]
+      summary: Create a new API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyInput"
+      responses:
+        "201":
+          description: API key created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKey"
+
+  /developer/keys/{keyId}:
+    delete:
+      operationId: revokeApiKey
+      tags: [developer]
+      summary: Revoke an API key
+      parameters:
+        - in: path
+          name: keyId
+          schema:
+            type: string
+          required: true
+      responses:
+        "204":
+          description: Key revoked
+
+  /developer/webhooks:
+    get:
+      operationId: listWebhooks
+      tags: [developer]
+      summary: List webhooks for a wallet
+      parameters:
+        - in: query
+          name: wallet
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Webhooks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Webhook"
+    post:
+      operationId: createWebhook
+      tags: [developer]
+      summary: Register a new webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookInput"
+      responses:
+        "201":
+          description: Webhook registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Webhook"
+
+  /developer/webhooks/{webhookId}:
+    delete:
+      operationId: deleteWebhook
+      tags: [developer]
+      summary: Delete a webhook
+      parameters:
+        - in: path
+          name: webhookId
+          schema:
+            type: string
+          required: true
+      responses:
+        "204":
+          description: Webhook deleted
+
+  /developer/usage:
+    get:
+      operationId: getApiUsage
+      tags: [developer]
+      summary: Get API usage statistics for a wallet
+      parameters:
+        - in: query
+          name: wallet
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: API usage stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiUsage"
+
+  # === PROTOCOL STATS ===
+  /stats/overview:
+    get:
+      operationId: getProtocolStats
+      tags: [stats]
+      summary: Get high-level protocol statistics
+      responses:
+        "200":
+          description: Protocol stats overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtocolStats"
+
+  /stats/activity:
+    get:
+      operationId: getActivityFeed
+      tags: [stats]
+      summary: Get recent protocol activity
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+          required: false
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    # === POOL ===
+    PoolStats:
+      type: object
+      required: [totalDeposits, totalWithdrawals, totalVolumeEth, activeRelayers, anonymitySet, lastUpdated]
+      properties:
+        totalDeposits:
+          type: integer
+        totalWithdrawals:
+          type: integer
+        totalVolumeEth:
+          type: string
+        activeRelayers:
+          type: integer
+        anonymitySet:
+          type: integer
+        lastUpdated:
+          type: string
+
+    PoolDenomination:
+      type: object
+      required: [id, token, amount, poolSize, anonymitySet, fee]
+      properties:
+        id:
+          type: string
+        token:
+          type: string
+        amount:
+          type: string
+        poolSize:
+          type: integer
+        anonymitySet:
+          type: integer
+        fee:
+          type: string
+
+    DepositInput:
+      type: object
+      required: [commitment, denominationId, walletAddress]
+      properties:
+        commitment:
+          type: string
+        denominationId:
+          type: string
+        walletAddress:
+          type: string
+        txHash:
+          type: ["string", "null"]
+
+    Deposit:
+      type: object
+      required: [id, commitment, denominationId, walletAddress, txHash, status, createdAt]
+      properties:
+        id:
+          type: string
+        commitment:
+          type: string
+        denominationId:
+          type: string
+        walletAddress:
+          type: string
+        txHash:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    WithdrawalInput:
+      type: object
+      required: [proof, nullifierHash, recipient, denominationId]
+      properties:
+        proof:
+          type: string
+        nullifierHash:
+          type: string
+        recipient:
+          type: string
+        denominationId:
+          type: string
+        root:
+          type: ["string", "null"]
+        relayerAddress:
+          type: ["string", "null"]
+
+    Withdrawal:
+      type: object
+      required: [id, nullifierHash, recipient, txHash, status, createdAt]
+      properties:
+        id:
+          type: string
+        nullifierHash:
+          type: string
+        recipient:
+          type: string
+        txHash:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    PoolTransaction:
+      type: object
+      required: [id, type, denominationId, txHash, timestamp, status]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        denominationId:
+          type: string
+        txHash:
+          type: string
+        timestamp:
+          type: string
+        status:
+          type: string
+        note:
+          type: ["string", "null"]
+
+    # === ZK PROOFS ===
+    ZkProof:
+      type: object
+      required: [id, proofId, walletAddress, proofType, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        proofId:
+          type: string
+        walletAddress:
+          type: string
+        proofType:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        expiresAt:
+          type: ["string", "null"]
+        shareUrl:
+          type: string
+        signatureVerified:
+          type: boolean
+
+    ProofInput:
+      type: object
+      required: [walletAddress, proofType]
+      properties:
+        walletAddress:
+          type: string
+        proofType:
+          type: string
+        proofId:
+          type: ["string", "null"]
+        signature:
+          type: ["string", "null"]
+        message:
+          type: ["string", "null"]
+        expiresAt:
+          type: ["string", "null"]
+
+    ProofVerification:
+      type: object
+      required: [proofId, isValid, proofType, walletAddress, verifiedAt]
+      properties:
+        proofId:
+          type: string
+        isValid:
+          type: boolean
+        proofType:
+          type: string
+        walletAddress:
+          type: string
+        verifiedAt:
+          type: string
+
+    # === SECURITY ===
+    WatchedWallet:
+      type: object
+      required: [id, ownerWallet, watchedWallet, alertLevel, notifyX, createdAt]
+      properties:
+        id:
+          type: string
+        ownerWallet:
+          type: string
+        watchedWallet:
+          type: string
+        label:
+          type: ["string", "null"]
+        alertLevel:
+          type: string
+        notifyX:
+          type: boolean
+        createdAt:
+          type: string
+
+    WatchedWalletInput:
+      type: object
+      required: [ownerWallet, watchedWallet, alertLevel]
+      properties:
+        ownerWallet:
+          type: string
+        watchedWallet:
+          type: string
+        label:
+          type: ["string", "null"]
+        alertLevel:
+          type: string
+        notifyX:
+          type: boolean
+
+    SecurityAlert:
+      type: object
+      required: [id, watchedWallet, threatType, severity, acknowledged, createdAt]
+      properties:
+        id:
+          type: string
+        watchedWallet:
+          type: string
+        threatType:
+          type: string
+        severity:
+          type: string
+        txHash:
+          type: ["string", "null"]
+        details:
+          type: object
+        acknowledged:
+          type: boolean
+        createdAt:
+          type: string
+
+    SecurityScan:
+      type: object
+      required: [address, riskScore, threats, scannedAt, isContract, ethBalance, usdcBalance, nonce, protocolDeposits, protocolTxs]
+      properties:
+        address:
+          type: string
+        riskScore:
+          type: integer
+        isContract:
+          type: boolean
+        ethBalance:
+          type: string
+        usdcBalance:
+          type: string
+        nonce:
+          type: integer
+        protocolDeposits:
+          type: integer
+        protocolTxs:
+          type: integer
+        threats:
+          type: array
+          items:
+            type: object
+            required: [type, severity, description]
+            properties:
+              type:
+                type: string
+              severity:
+                type: string
+              description:
+                type: string
+        scannedAt:
+          type: string
+
+    TokenApproval:
+      type: object
+      required: [token, tokenAddress, spender, spenderAddress, allowance, isUnlimited, txHash]
+      properties:
+        token:
+          type: string
+        tokenAddress:
+          type: string
+        spender:
+          type: string
+        spenderAddress:
+          type: string
+        allowance:
+          type: string
+        isUnlimited:
+          type: boolean
+        txHash:
+          type: string
+        isVerified:
+          type: boolean
+
+    # === AGENT ===
+    AgentInteraction:
+      type: object
+      required: [id, xHandle, command, inputText, responseText, createdAt]
+      properties:
+        id:
+          type: string
+        xHandle:
+          type: string
+        command:
+          type: ["string", "null"]
+        inputText:
+          type: string
+        responseText:
+          type: string
+        createdAt:
+          type: string
+
+    AgentStats:
+      type: object
+      required: [totalInteractions, todayInteractions, activeUsers, uptime, lastPost]
+      properties:
+        totalInteractions:
+          type: integer
+        todayInteractions:
+          type: integer
+        activeUsers:
+          type: integer
+        uptime:
+          type: string
+        lastPost:
+          type: string
+
+    # === DEVELOPER ===
+    ApiKey:
+      type: object
+      required: [id, name, keyPrefix, walletAddress, createdAt, lastUsed, callCount]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        keyPrefix:
+          type: string
+        fullKey:
+          type: ["string", "null"]
+        walletAddress:
+          type: string
+        createdAt:
+          type: string
+        lastUsed:
+          type: ["string", "null"]
+        callCount:
+          type: integer
+
+    ApiKeyInput:
+      type: object
+      required: [name, walletAddress]
+      properties:
+        name:
+          type: string
+        walletAddress:
+          type: string
+
+    Webhook:
+      type: object
+      required: [id, url, walletAddress, events, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        walletAddress:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    WebhookInput:
+      type: object
+      required: [url, walletAddress, events]
+      properties:
+        url:
+          type: string
+        walletAddress:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+
+    ApiUsage:
+      type: object
+      required: [walletAddress, totalCalls, todayCalls, monthlyCalls, topEndpoints]
+      properties:
+        walletAddress:
+          type: string
+        totalCalls:
+          type: integer
+        todayCalls:
+          type: integer
+        monthlyCalls:
+          type: integer
+        topEndpoints:
+          type: array
+          items:
+            type: object
+            required: [endpoint, calls]
+            properties:
+              endpoint:
+                type: string
+              calls:
+                type: integer
+
+    # === STATS ===
+    ProtocolStats:
+      type: object
+      required: [totalVolumeEth, totalTransactions, uniqueUsers, activeRelayers, poolSizes, uptime]
+      properties:
+        totalVolumeEth:
+          type: string
+        totalTransactions:
+          type: integer
+        uniqueUsers:
+          type: integer
+        activeRelayers:
+          type: integer
+        poolSizes:
+          type: object
+        uptime:
+          type: string
+        weeklyGrowth:
+          type: string
+
+    ActivityEvent:
+      type: object
+      required: [id, type, description, timestamp]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        timestamp:
+          type: string
+        txHash:
+          type: ["string", "null"]
